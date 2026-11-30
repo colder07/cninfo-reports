@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>年报档案库 · 上市公司全量年报检索与下载</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="/" id="brandHomeLink" class="brand" title="返回首页">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="16" y1="13" x2="8" y2="13"/>
+              <line x1="16" y1="17" x2="8" y2="17"/>
+              <polyline points="10 9 9 9 8 9"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">年报档案库</div>
+            <div class="brand-subtitle">巨潮资讯（CNINFO）全量年报检索与手动下载</div>
+          </div>
+        </a>
+        <div class="topbar-actions">
+          <span class="meta-pill">数据源：巨潮资讯官方 API</span>
+          <button type="button" id="watchlistToggleBtn" class="secondary-btn btn-sm" title="展开或收起我的自选列表">
+            <span>★ 我的自选</span>
+            <span id="watchlistTotalBadge" class="tab-count">0</span>
+          </button>
+          <button type="button" id="themeToggle" class="icon-btn" aria-label="切换深浅主题" title="切换深浅主题">
+            <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+            <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-container">
+      <!-- Hero Search Panel -->
+      <section class="hero-card">
+        <div class="hero-header">
+          <h1>一键检索上市公司历年全部年报</h1>
+          <p>支持输入 A股/港股 股票代码、公司简称或拼音首字母（如 <code>600519</code>、<code>贵州茅台</code>、<code>gzmt</code>），即刻查阅历年年度报告、在线预览与手动/批量下载 PDF。</p>
+        </div>
+
+        <form id="searchForm" class="search-wrapper" autocomplete="off">
+          <div class="search-box" id="searchBox">
+            <span class="search-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </span>
+            <input
+              type="text"
+              id="stockInput"
+              placeholder="输入股票代码、公司名称或拼音首字母，例如 600519 / 宁德时代 / byd"
+              aria-label="股票名称或代码"
+              spellcheck="false"
+            />
+            <span class="kbd-hint" aria-hidden="true">⌘K</span>
+            <button type="button" id="clearInputBtn" class="clear-btn hidden" aria-label="清空输入">✕</button>
+            <button type="submit" id="searchSubmitBtn" class="primary-btn">
+              <span>查询年报</span>
+            </button>
+          </div>
+          <div id="autocompleteDropdown" class="autocomplete-dropdown hidden" role="listbox"></div>
+        </form>
+
+        <div class="quick-strip">
+          <span class="quick-label">热门公司：</span>
+          <div class="quick-chips" id="popularChips">
+            <button type="button" class="chip" data-code="600519" data-name="贵州茅台">600519 贵州茅台</button>
+            <button type="button" class="chip" data-code="300750" data-name="宁德时代">300750 宁德时代</button>
+            <button type="button" class="chip" data-code="000001" data-name="平安银行">000001 平安银行</button>
+            <button type="button" class="chip" data-code="002594" data-name="比亚迪">002594 比亚迪</button>
+            <button type="button" class="chip" data-code="688981" data-name="中芯国际">688981 中芯国际</button>
+          </div>
+        </div>
+        <div id="recentStrip" class="quick-strip hidden">
+          <span class="quick-label">最近查询：</span>
+          <div class="quick-chips" id="recentChips"></div>
+          <button type="button" id="clearRecentBtn" class="text-action-btn" title="清除所有最近查询记录">清空记录</button>
+        </div>
+      </section>
+
+      <!-- Watchlist & Groups Panel -->
+      <section id="watchlistSection" class="watchlist-card hidden">
+        <div class="watchlist-header">
+          <div class="watchlist-title-group">
+            <h2>★ 我的自选</h2>
+            <span class="meta-pill" id="watchlistCountPill">0 家公司</span>
+          </div>
+          <div class="watchlist-header-actions">
+            <button type="button" id="newGroupToggleBtn" class="secondary-btn btn-sm">+ 新建分组</button>
+            <button type="button" id="renameGroupBtn" class="secondary-btn btn-sm hidden">重命名分组</button>
+            <button type="button" id="deleteGroupBtn" class="secondary-btn btn-sm danger-outline hidden">删除分组</button>
+            <button type="button" id="collapseWatchlistBtn" class="text-action-btn">收起</button>
+          </div>
+        </div>
+
+        <form id="groupEditorForm" class="group-editor hidden">
+          <input type="text" id="groupNameInput" maxlength="20" placeholder="输入分组名称，例如：核心持仓 / 半导体" />
+          <button type="submit" id="groupSaveBtn" class="primary-btn btn-sm">保存</button>
+          <button type="button" id="groupCancelBtn" class="secondary-btn btn-sm">取消</button>
+        </form>
+
+        <div class="tabs-row watchlist-tabs" id="watchlistGroupTabs" role="tablist"></div>
+        <div class="watchlist-grid" id="watchlistGrid"></div>
+        <div id="watchlistEmpty" class="watchlist-empty hidden">
+          当前分组暂无自选公司。检索任意公司后，点击公司卡片右上角「加入自选」即可添加。
+        </div>
+      </section>
+
+      <!-- Status / Error / Loading Banner -->
+      <section id="statusSection" class="status-section hidden"></section>
+
+      <!-- Company Profile & Reports Workspace -->
+      <section id="resultsWorkspace" class="results-workspace hidden">
+        <!-- Company Overview Card -->
+        <div class="company-card" id="companyCard"></div>
+
+        <!-- Filter & Toolbar -->
+        <div class="toolbar-card">
+          <div class="tabs-row" id="kindTabs" role="tablist"></div>
+          <div class="filters-row">
+            <div class="filter-group">
+              <label class="inline-field">
+                <span>关键词</span>
+                <input type="text" id="titleFilterInput" placeholder="筛选报告标题，如 2024 / 修订" />
+              </label>
+              <label class="inline-field">
+                <span>年份</span>
+                <select id="yearFilterSelect">
+                  <option value="">全部年份</option>
+                </select>
+              </label>
+              <label class="inline-field">
+                <span>排序</span>
+                <select id="sortOrderSelect">
+                  <option value="desc">最新发布优先</option>
+                  <option value="asc">最早发布优先</option>
+                </select>
+              </label>
+            </div>
+            <div class="selection-actions">
+              <label class="checkbox-label">
+                <input type="checkbox" id="selectAllCheckbox" />
+                <span>全选当前列表</span>
+              </label>
+              <button type="button" id="batchDownloadBtn" class="secondary-btn hidden">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                <span id="batchDownloadLabel">打包下载 (0)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reports List / Table -->
+        <div class="reports-card">
+          <div class="reports-table-wrap">
+            <table class="reports-table">
+              <thead>
+                <tr>
+                  <th class="col-check"></th>
+                  <th class="col-year">报告年度</th>
+                  <th class="col-type">分类</th>
+                  <th class="col-title">公告标题</th>
+                  <th class="col-date">披露日期</th>
+                  <th class="col-size">文件大小</th>
+                  <th class="col-actions">操作</th>
+                </tr>
+              </thead>
+              <tbody id="reportsTbody"></tbody>
+            </table>
+          </div>
+          <div id="emptyFilterState" class="empty-filter hidden">
+            当前筛选条件下没有匹配的年报记录，请尝试切换分类或清空筛选词。
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- PDF Preview Modal -->
+    <div id="previewModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <div class="modal-title-wrap">
+            <span class="badge badge-full" id="previewBadge">PDF 预览</span>
+            <h2 id="previewTitle">年报预览</h2>
+          </div>
+          <div class="modal-actions">
+            <a id="previewDownloadLink" class="primary-btn btn-sm" href="#" download>
+              下载此文件
+            </a>
+            <a id="previewExternalLink" class="secondary-btn btn-sm" href="#" target="_blank" rel="noopener noreferrer">
+              巨潮原页
+            </a>
+            <button type="button" id="closePreviewBtn" class="icon-btn" aria-label="关闭预览">✕</button>
+          </div>
+        </div>
+        <div class="modal-body">
+          <iframe id="previewFrame" title="年报 PDF 预览"></iframe>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="/static/app.js" type="module"></script>
+</body>
+</html>
